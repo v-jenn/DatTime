@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DatTime</title>
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans:wght@400;600&family=Sofia+Sans+Extra+Condensed:wght@900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#000;--ink:#f2f1ec;--mute:#99988f;--x:#ff4133;--y:#3ddc6d;--z:#3d6bff}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font:300 17px/1.6 Onest,system-ui,sans-serif}
+a{color:inherit;text-decoration:none}
+h1,h2,h3,.marca{font-family:Unbounded,sans-serif;line-height:1.1}
+nav{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:20px 4vw;mix-blend-mode:difference}
+nav div{display:flex;gap:24px}
+nav a:hover{text-decoration:underline;text-underline-offset:6px}
+.marca{font-weight:700}
+#inicio{height:100svh;min-height:520px;position:relative}
+canvas{display:block;width:100%;height:100%;touch-action:pan-y}
+#inicio h1{position:absolute;left:4vw;bottom:6vh;font-weight:300;font-size:clamp(2.2rem,8vw,7rem)}
+#inicio p{position:absolute;right:4vw;bottom:6vh;max-width:24ch;color:var(--mute)}
+.cinta{overflow:hidden;white-space:nowrap;background:var(--ink);color:#000;padding:10px 0;display:block;font:700 1rem Unbounded,sans-serif}
+.cinta span{display:inline-block;animation:mover 24s linear infinite}
+@keyframes mover{to{transform:translateX(-50%)}}
+section.bloque{padding:110px 4vw}
+h2{font-weight:300;font-size:clamp(1.8rem,5vw,4rem);margin-bottom:48px}
+.obra{margin-bottom:80px}
+.marco{aspect-ratio:16/8;display:grid;place-items:center;color:#fff}
+.a{background:radial-gradient(circle at 30% 60%,var(--z),transparent 55%),radial-gradient(circle at 75% 30%,var(--x),transparent 40%),#08080c}
+.b{background:repeating-linear-gradient(90deg,#000 0 22px,transparent 22px 26px),linear-gradient(120deg,var(--y),var(--z))}
+.obra div+div{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;padding-top:18px}
+.obra h3{font-weight:300;font-size:1.5rem}
+.obra p{color:var(--mute);max-width:46ch}
+#cursos{background:var(--ink);color:#000;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:48px}
+#cursos h2{margin-bottom:24px}
+form{display:grid;gap:22px}
+label{display:grid;gap:4px;font-weight:500}
+input,select,textarea{font:inherit;background:transparent;border:0;border-bottom:1px solid #000;border-radius:0;padding:8px 0;color:#000}
+:focus-visible{outline:3px solid var(--z);outline-offset:3px}
+button{font:700 1rem Unbounded,sans-serif;background:#000;color:var(--ink);border:0;padding:20px;cursor:pointer}
+button:hover{background:var(--z)}
+footer{padding:48px 4vw;color:var(--mute)}
+@media(prefers-reduced-motion:reduce){.cinta span{animation:none}html{scroll-behavior:auto}}
+</style>
+<style>
+:root{--t:'Sofia Sans Extra Condensed','Arial Narrow',sans-serif;
+--ruido:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.004 .7' numOctaves='2'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.45'/%3E%3C/svg%3E");
+--metal:var(--ruido),linear-gradient(165deg,#f4f5f7,#a9adb4 28%,#e6e8eb 47%,#8e939b 68%,#d9dce0);
+--cd:conic-gradient(from 20deg,#cfd3d8,#9fd8ff,#f4f6f8,#ffd59a,#8c9098,#d7b4ff,#f4f6f8,#a8f0d8,#cfd3d8);
+--alto:inset 2px 2px 2px #fff,inset -2px -2px 3px #6d727a,4px 7px 14px #0006;
+--bajo:inset 4px 5px 10px #0007,inset -2px -2px 3px #fff}
+body{background:var(--metal) fixed;color:#17181b;font:400 18px/1.55 'Sofia Sans',system-ui,sans-serif}
+h1,h2,h3,.marca,button,.cinta{font-family:var(--t);font-weight:900;text-transform:uppercase}
+nav{mix-blend-mode:normal;align-items:center}
+nav a{padding:8px 18px;border-radius:40px;background:var(--metal);box-shadow:var(--alto)}
+nav a:active{box-shadow:var(--bajo)}
+nav div{gap:12px;flex-wrap:wrap}
+.marca{font-size:1.5rem}
+h1,h2{color:transparent;background:linear-gradient(180deg,#fff,#777c85 45%,#1d1f23 52%,#9a9fa8 80%,#eef0f3);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(-1px -1px 0 #fff) drop-shadow(3px 4px 2px #0008)}
+#inicio h1{font-weight:900;font-size:clamp(5rem,19vw,17rem);line-height:.9}
+#inicio p{color:#26282c}
+h2{font-weight:900;font-size:clamp(3.2rem,9vw,7rem);line-height:.95}
+.cinta{background:var(--cd);box-shadow:var(--alto);font-size:1.5rem}
+.obra{padding:16px;border-radius:22px;background:var(--metal);box-shadow:var(--alto)}
+.marco{position:relative;border-radius:12px;background:#050507;box-shadow:var(--bajo);overflow:hidden;text-shadow:0 1px 6px #000}
+.marco::before{content:"";position:absolute;height:130%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#050507 0 11%,#d9dce0 11.5% 17%,transparent 17.5%),var(--cd);opacity:.75}
+.marco.b::before{transform:rotate(130deg)}
+.marco span{position:relative}
+.obra h3{font-weight:900;font-size:2.4rem}
+.obra p,footer{color:#26282c}
+#cursos{margin:0 2vw;padding:64px 4vw;border-radius:28px;background:var(--metal);box-shadow:var(--alto)}
+input,select,textarea{border:0;border-radius:14px;padding:12px 16px;background:#c5c9cf;box-shadow:var(--bajo)}
+button{font-size:1.7rem;color:#17181b;border-radius:50px;background:var(--metal);box-shadow:var(--alto)}
+button:hover{background:var(--cd)}
+button:active{box-shadow:var(--bajo)}
+:focus-visible{outline:3px solid #17181b}
+</style>
+<style>
+.marca,#inicio h1{text-transform:none}
+footer{margin-top:80px;padding:0 0 24px;text-align:center;color:#17181b;background:var(--metal);box-shadow:var(--alto)}
+footer svg{display:block;width:100%;height:auto}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Rubik+Glitch&display=swap" rel="stylesheet">
+<style>*{font-family:'Rubik Glitch',system-ui,sans-serif!important;font-weight:400!important}</style>
+<style>
+#inicio{perspective:900px;overflow:hidden}
+#escena{position:absolute;inset:0;transform-style:preserve-3d;pointer-events:none;transform:rotateY(calc(var(--mx,0)*24deg)) rotateX(calc(var(--my,0)*-16deg))}
+#escena a{position:absolute;pointer-events:auto;transform:translateZ(var(--z)) scale(.75);transform-origin:center;padding:14px 30px;border-radius:50px;background:var(--metal);box-shadow:var(--alto),0 40px 40px -12px #0005;font-size:1.3rem}
+#escena a:hover,#escena a:focus-visible{background:var(--cd)}
+#inicio h1,#inicio p{pointer-events:none}
+@media(max-width:600px){#escena a{font-size:1rem;padding:10px 18px}#escena a:nth-child(1){--z:-160px!important}#escena a:nth-child(3){--z:80px!important}}
+</style>
+<style>
+#inicio{background:#000}
+#inicio::before{content:"";position:absolute;inset:0;pointer-events:none;
+background:radial-gradient(ellipse at 50% 46%,#000 8%,#0000 60%),
+conic-gradient(from 58deg at 50% 46%,#0b0b0d 0 64deg,#17171b 0 180deg,#0b0b0d 0 244deg,#050506 0)}
+#inicio canvas,#inicio h1,#inicio p{z-index:1}
+#inicio canvas{position:relative}
+#escena{z-index:2}
+#inicio h1{background-image:linear-gradient(180deg,#fff,#aeb3bc 50%,#eef0f3);filter:drop-shadow(0 4px 10px #000)}
+#inicio p{color:#d9dce0}
+#escena a{box-shadow:var(--alto),0 0 30px #ffffff22}
+</style>
+<style>#inicio h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}</style>
+<style>
+/* reflejo arcoíris que gira al pasar el mouse */
+#escena a{overflow:hidden}
+#escena a::before{content:"";position:absolute;left:50%;top:50%;width:320%;aspect-ratio:1;transform:translate(-50%,-50%);
+ background:var(--cd);opacity:0;z-index:-1;transition:opacity .25s;animation:girarcd 2.4s linear infinite paused}
+#escena a:hover::before,#escena a:focus-visible::before{opacity:1;animation-play-state:running}
+@keyframes girarcd{to{transform:translate(-50%,-50%) rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#escena a::before{animation:none}}
+</style>
+</head>
+<body>
+<nav>
+  <a class="marca" href="#inicio">DatTime</a>
+</nav>
+
+<header id="inicio">
+  <canvas id="gizmo" role="img" aria-label="Logo de DatTime: ejes X, Y y Z"></canvas>
+  <div id="escena">
+    <a href="#proyectos" style="left:3%;top:14%;--z:-260px">Proyectos</a>
+    <a href="#cursos" style="right:3%;top:38%;--z:60px">LAN PARTY</a>
+    <a href="#cursos" style="left:11%;top:72%;--z:180px">Charlas</a>
+  </div>
+  <h1>DatTime</h1>
+  <p>Te damos la bienvenida. Mueve el cursor para girar el espacio.</p>
+</header>
+
+<a class="cinta" href="#cursos"><span id="cinta"></span></a>
+
+<section class="bloque" id="proyectos">
+  <h2>Proyectos</h2>
+  <article class="obra">
+    <div class="marco a"><span>Aquí va tu video 1</span></div>
+    <div><h3>Proyecto uno</h3><p>Descripción corta: qué es, dónde se presentó y en qué año.</p></div>
+  </article>
+  <article class="obra">
+    <div class="marco b"><span>Aquí va tu video 2</span></div>
+    <div><h3>Proyecto dos</h3><p>Descripción corta: qué es, dónde se presentó y en qué año.</p></div>
+  </article>
+</section>
+
+<section class="bloque" id="cursos">
+  <div>
+    <h2>Inscríbete a nuestros cursos</h2>
+    <p>Déjanos tus datos y te escribimos con fechas, horarios y valores.</p>
+  </div>
+  <form id="form">
+    <label>Nombre completo<input name="nombre" autocomplete="name" required></label>
+    <label>Correo<input type="email" name="correo" autocomplete="email" required></label>
+    <label>Celular<input type="tel" name="celular" autocomplete="tel"></label>
+    <label>Curso
+      <select name="curso" required>
+        <option value="">Elige un curso</option>
+        <option>Curso 1</option>
+        <option>Curso 2</option>
+      </select>
+    </label>
+    <label>Cuéntanos qué te interesa aprender<textarea name="mensaje" rows="3"></textarea></label>
+    <button>Enviar inscripción</button>
+    <p id="aviso" role="status"></p>
+  </form>
+</section>
+
+<footer>
+<svg viewBox="0 0 1000 340" role="img" aria-label="DatTime">
+<filter id="relieve" x="-10%" y="-20%" width="120%" height="140%" color-interpolation-filters="sRGB">
+<feGaussianBlur in="SourceAlpha" stdDeviation="2" result="b"/>
+<feOffset in="b" dx="-4" dy="-4" result="o1"/><feFlood flood-color="#fff"/><feComposite in2="o1" operator="in" result="luz"/>
+<feOffset in="b" dx="5" dy="6" result="o2"/><feFlood flood-color="#3b3e44"/><feComposite in2="o2" operator="in" result="sombra"/>
+<feMerge><feMergeNode in="luz"/><feMergeNode in="sombra"/><feMergeNode in="SourceGraphic"/></feMerge>
+</filter>
+<text x="500" y="235" text-anchor="middle" textLength="860" lengthAdjust="spacingAndGlyphs" font-family="Rubik Glitch" font-size="220" fill="#aaaeb4" filter="url(#relieve)">DatTime</text>
+</svg>
+Bogotá
+</footer>
+
+<script>
+document.getElementById('cinta').textContent='Inscripciones a nuestros cursos \u00a0/\u00a0 '.repeat(12);
+
+// Para recibir inscripciones, pega aquí la dirección de tu formulario (ej. Formspree)
+const DESTINO='';
+const form=document.getElementById('form'), aviso=document.getElementById('aviso');
+form.addEventListener('submit',async e=>{
+  e.preventDefault();
+  if(!DESTINO){aviso.textContent='Versión de prueba: la inscripción todavía no se envía.';return}
+  try{
+    const r=await fetch(DESTINO,{method:'POST',body:new FormData(form),headers:{Accept:'application/json'}});
+    if(!r.ok) throw 0;
+    form.reset(); aviso.textContent='Inscripción enviada. Te escribiremos pronto.';
+  }catch{aviso.textContent='No se pudo enviar. Revisa tu conexión e inténtalo de nuevo.'}
+});
+
+// Logo: gizmo 3D
+const c=document.getElementById('gizmo'), g=c.getContext('2d');
+const quieto=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const GLIFOS={"D":{"w":740,"c":[[817,544,1,818,542,0,819,540,0,821,536,1,822,535,0,823,533,0,824,529,1,787,529,1,788,527,0,789,525,0,791,520,1,792,517,0,793,514,0,795,509,1,638,509,1,644,489,1,725,489,1,728,474,1,717,474,1,717,473,0,718,472,0,718,469,1,718,468,0,718,466,0,719,464,1,692,464,1,693,454,1,714,454,1,714,452,0,714,450,0,714,446,1,715,445,0,715,443,0,715,439,1,752,439,1,752,437,0,753,435,0,753,432,1,753,430,0,753,429,0,753,425,1,753,424,1,659,424,1,659,422,0,659,419,0,660,414,1,660,412,0,660,409,0,660,404,1,681,404,1,681,402,0,681,399,0,682,394,1,682,392,0,682,389,0,682,384,1,718,384,1,718,379,1,704,379,1,704,359,1,708,359,1,708,344,1,767,344,1,767,324,1,711,324,1,711,314,1,705,314,1,705,313,0,705,312,0,705,309,1,705,308,0,705,306,0,704,304,1,686,304,1,686,284,1,688,284,1,688,282,0,687,280,0,687,276,1,687,274,1,724,274,1,724,272,0,724,270,0,724,266,1,723,265,0,723,263,0,723,259,1,738,259,1,738,256,0,738,254,0,738,249,1,737,246,0,737,244,0,736,239,1,714,239,1,714,238,0,713,237,0,713,234,1,713,233,0,713,231,0,712,229,1,592,229,1,592,227,0,592,224,0,590,219,1,695,219,1,694,216,0,694,214,0,693,209,1,708,209,1,708,207,0,707,205,0,706,202,1,706,200,0,706,198,0,704,194,1,701,184,1,672,184,1,670,179,1,717,179,1,716,177,0,716,176,0,715,174,1,685,174,1,683,169,1,682,169,1,681,166,0,680,164,0,678,159,1,677,156,0,676,154,0,673,149,1,658,149,1,647,129,1,664,129,1,658,119,1,659,119,1,658,118,0,657,117,0,655,114,1,654,113,0,653,111,0,651,109,1,644,109,1,643,108,0,642,106,0,640,104,1,638,102,0,637,100,0,634,96,1,632,95,0,631,93,0,627,89,1,624,89,1,621,86,0,619,84,0,614,79,1,611,76,0,608,74,0,602,69,1,611,69,1,590,54,1,591,54,1,587,52,0,583,49,0,574,44,1,569,42,0,565,39,0,555,34,1,554,34,1,549,32,0,543,29,0,529,24,1,530,24,1,520,21,0,510,18,0,488,12,1,477,10,0,466,8,0,443,4,1,464,4,1,456,3,0,448,2,0,431,1,1,422,1,0,414,0,0,396,0,1,103,0,1,99,0,0,95,1,0,89,4,1,68,4,1,64,8,0,60,12,0,56,24,1,55,24,1,55,34,1,57,34,1,57,54,1,55,54,1,55,69,1,47,69,1,47,89,1,50,89,1,50,104,1,49,104,1,49,109,1,57,109,1,57,119,1,56,119,1,56,129,1,38,129,1,38,149,1,54,149,1,54,169,1,55,169,1,55,174,1,85,174,1,85,179,1,39,179,1,39,184,1,68,184,1,68,209,1,54,209,1,54,219,1,53,219,1,53,229,1,79,229,1,79,239,1,-36,239,1,-36,259,1,-40,259,1,-40,274,1,-27,274,1,-27,284,1,14,284,1,14,304,1,40,304,1,40,314,1,55,314,1,55,324,1,71,324,1,71,344,1,94,344,1,94,359,1,116,359,1,116,379,1,49,379,1,49,384,1,27,384,1,27,404,1,-17,404,1,-17,424,1,97,424,1,97,439,1,9,439,1,9,454,1,57,454,1,57,464,1,55,464,1,55,474,1,47,474,1,47,489,1,4,489,1,4,509,1,160,509,1,160,529,1,197,529,1,197,544,1,17,544,1,17,564,1,135,564,1,135,569,1,42,569,1,42,574,1,231,574,1,231,594,1,207,594,1,207,599,1,-31,599,1,-31,619,1,-2,619,1,-2,634,1,60,634,1,60,639,1,93,639,1,93,649,1,75,649,1,75,654,1,54,654,1,54,664,1,56,664,1,56,673,1,56,674,0,56,675,0,56,676,1,57,677,0,57,678,0,57,679,1,61,679,1,65,688,0,70,695,0,88,700,1,376,700,1,414,699,0,450,695,0,516,679,1,512,679,1,521,676,0,530,672,0,549,664,1,547,664,1,550,663,0,552,662,0,558,660,1,560,658,0,563,657,0,567,654,1,588,654,1,597,649,1,614,649,1,616,648,0,619,647,0,622,644,1,624,643,0,626,641,0,630,639,1,597,639,1,598,638,0,599,638,0,601,637,1,602,636,0,603,636,0,604,634,1,542,634,1,561,619,1,531,619,1,536,614,0,542,610,0,551,599,1,789,599,1,790,598,0,790,598,0,791,597,1,792,596,0,792,596,0,793,594,1,818,594,1,820,592,0,822,590,0,826,584,1,828,582,0,830,579,0,833,574,1,644,574,1,644,574,0,645,573,0,646,572,1,646,571,0,647,571,0,648,569,1,741,569,1,744,564,1,626,564,1,629,559,0,632,554,0,637,544,1],[464,474,1,461,478,0,457,482,0,449,489,1,368,489,1,356,496,0,344,501,0,314,505,1,254,505,1,254,489,1,297,489,1,297,474,1,305,474,1,305,464,1,307,464,1,307,454,1,259,454,1,259,439,1,347,439,1,347,424,1,233,424,1,233,404,1,277,404,1,277,384,1,299,384,1,299,379,1,366,379,1,366,359,1,344,359,1,344,344,1,321,344,1,321,324,1,305,324,1,305,314,1,290,314,1,290,304,1,264,304,1,264,284,1,223,284,1,223,274,1,210,274,1,210,259,1,214,259,1,214,239,1,329,239,1,329,229,1,303,229,1,303,219,1,304,219,1,304,209,1,318,209,1,318,195,1,383,195,1,397,196,0,410,198,0,432,209,1,416,209,1,418,210,0,419,211,0,422,214,1,423,215,0,425,216,0,427,219,1,323,219,1,324,220,0,325,221,0,327,224,1,328,225,0,329,226,0,330,229,1,450,229,1,451,230,0,452,231,0,453,234,1,454,235,0,454,236,0,455,239,1,478,239,1,479,242,0,480,244,0,481,249,1,482,252,0,482,254,0,483,259,1,468,259,1,468,261,0,469,263,0,469,266,1,469,268,0,469,270,0,470,274,1,433,274,1,433,276,1,433,277,0,433,278,0,434,280,1,434,281,0,434,282,0,434,284,1,432,284,1,432,287,0,432,289,0,432,294,1,432,297,0,432,300,0,433,304,1,451,304,1,451,314,1,457,314,1,458,324,1,514,324,1,514,344,1,455,344,1,455,359,1,451,359,1,451,379,1,465,379,1,465,384,1,428,384,1,428,404,1,406,404,1,406,406,0,406,409,0,406,414,1,406,416,0,406,419,0,405,424,1,499,424,1,499,425,1,499,427,0,499,429,0,498,432,1,498,434,0,498,436,0,498,439,1,461,439,1,460,441,0,460,443,0,459,446,1,458,448,0,458,450,0,457,454,1,436,454,1,436,455,0,435,457,0,434,460,1,434,461,0,433,462,0,432,464,1,459,464,1,458,465,0,458,467,0,456,470,1,456,471,0,455,472,0,453,474,1]]},"A":{"w":755,"c":[[767,54,1,774,34,1,757,34,1,759,29,1,759,28,0,759,28,0,760,26,1,760,26,0,760,25,0,760,24,1,754,24,1,754,22,1,753,16,0,752,12,0,745,4,1,746,4,1,743,2,0,740,1,0,733,0,1,548,0,1,545,0,0,542,0,0,536,2,1,534,2,0,532,3,0,527,4,1,523,6,0,520,8,0,515,14,1,513,16,0,512,19,0,509,24,1,514,24,1,514,25,1,512,29,1,510,34,1,527,34,1,520,54,1,501,54,1,498,64,1,539,64,1,532,84,1,520,84,1,517,91,1,302,91,1,300,84,1,288,84,1,281,64,1,270,64,1,266,54,1,260,54,1,253,34,1,254,34,1,252,29,1,251,25,1,250,24,1,245,24,1,244,21,0,242,19,0,239,14,1,237,11,0,234,8,0,227,4,1,257,4,1,255,3,0,253,3,0,248,2,1,245,1,0,242,0,0,236,0,1,51,0,1,47,0,0,44,1,0,39,4,1,9,4,1,5,8,0,2,12,0,-1,22,1,-1,24,1,5,24,1,5,25,0,5,27,0,6,29,1,7,34,1,6,34,1,13,54,1,19,54,1,23,64,1,34,64,1,41,84,1,52,84,1,59,104,1,20,104,1,24,114,1,21,114,1,26,129,1,36,129,1,38,134,1,16,134,1,23,154,1,57,154,1,60,164,1,29,164,1,31,169,1,36,169,1,43,189,1,40,189,1,45,204,1,49,204,1,56,224,1,69,224,1,74,239,1,76,244,1,126,244,1,128,249,1,125,249,1,130,264,1,74,264,1,81,284,1,99,284,1,101,289,1,90,289,1,92,294,1,124,294,1,131,314,1,92,314,1,96,324,1,111,324,1,118,344,1,109,344,1,114,359,1,125,359,1,132,379,1,129,379,1,131,384,1,108,384,1,112,394,1,134,394,1,139,409,1,129,409,1,130,414,1,148,414,1,155,434,1,133,434,1,138,449,1,127,449,1,130,459,1,61,459,1,64,469,1,51,469,1,58,489,1,45,489,1,51,504,1,90,504,1,97,524,1,197,524,1,202,539,1,154,539,1,158,549,1,195,549,1,202,569,1,169,569,1,174,584,1,195,584,1,202,604,1,199,604,1,206,624,1,178,624,1,179,629,1,275,629,1,282,649,1,279,649,1,281,654,1,246,654,1,250,667,1,253,674,1,263,674,1,269,684,1,266,684,1,269,687,0,272,690,0,280,696,1,285,697,0,290,699,0,302,700,1,519,700,1,525,700,0,531,699,0,541,696,1,545,693,0,549,690,0,555,684,1,559,684,1,565,674,1,555,674,1,556,672,0,556,670,0,557,667,1,562,654,1,597,654,1,598,649,1,601,649,1,608,629,1,513,629,1,515,624,1,543,624,1,550,604,1,553,604,1,560,584,1,539,584,1,544,569,1,577,569,1,584,549,1,547,549,1,551,539,1,599,539,1,604,524,1,504,524,1,511,504,1,472,504,1,477,489,1,489,489,1,496,469,1,457,469,1,461,459,1,620,459,1,623,449,1,615,449,1,620,434,1,600,434,1,607,414,1,583,414,1,584,409,1,620,409,1,625,394,1,626,394,1,630,384,1,597,384,1,599,379,1,631,379,1,638,359,1,649,359,1,654,344,1,651,344,1,658,324,1,674,324,1,678,314,1,649,314,1,656,294,1,676,294,1,677,289,1,672,289,1,674,284,1,656,284,1,662,264,1,719,264,1,724,249,1,727,249,1,729,244,1,678,244,1,680,239,1,681,239,1,686,224,1,673,224,1,680,204,1,675,204,1,681,189,1,684,189,1,691,169,1,686,169,1,688,164,1,719,164,1,723,154,1,688,154,1,695,134,1,717,134,1,719,129,1,709,129,1,715,114,1,717,114,1,721,104,1,760,104,1,767,84,1,779,84,1,786,64,1,745,64,1,748,54,1],[349,449,1,361,449,1,356,434,1,397,434,1,392,449,1,400,449,1,397,459,1,352,459,1],[382,414,1,377,431,1,372,414,1],[322,294,1,320,289,1,331,289,1,330,286,1,443,286,1,442,289,1,447,289,1,446,294,1,426,294,1,420,314,1,449,314,1,446,324,1,429,324,1,423,344,1,426,344,1,422,359,1,411,359,1,405,379,1,373,379,1,371,384,1,404,384,1,401,394,1,400,394,1,395,409,1,363,409,1,359,394,1,337,394,1,334,384,1,356,384,1,355,379,1,358,379,1,352,359,1,341,359,1,336,344,1,345,344,1,339,324,1,324,324,1,321,314,1,360,314,1,354,294,1]]},"I":{"w":368,"c":[[437,529,1,274,529,1,274,509,1,339,509,1,339,489,1,425,489,1,425,474,1,328,474,1,328,469,1,340,469,1,340,449,1,315,449,1,315,444,1,313,444,1,313,439,1,288,439,1,288,419,1,335,419,1,335,414,1,337,414,1,337,409,1,326,409,1,326,394,1,319,394,1,319,389,1,352,389,1,352,369,1,272,369,1,272,349,1,301,349,1,301,334,1,317,334,1,317,314,1,319,314,1,319,294,1,311,294,1,311,269,1,320,269,1,320,259,1,314,259,1,314,244,1,313,244,1,313,239,1,305,239,1,305,219,1,314,219,1,314,209,1,313,209,1,313,149,1,314,149,1,314,129,1,331,129,1,331,109,1,317,109,1,317,99,1,313,99,1,313,89,1,325,89,1,325,69,1,308,69,1,308,64,1,333,64,1,333,54,1,342,54,1,342,49,1,334,49,1,334,34,1,330,34,1,330,27,1,330,26,0,330,25,0,330,23,1,329,22,0,329,21,0,328,19,1,303,19,1,302,16,0,301,14,0,297,9,1,325,9,1,323,7,0,322,6,0,319,4,1,262,4,1,259,2,0,256,1,0,248,0,1,44,0,1,40,0,0,36,1,0,30,4,1,87,4,1,85,5,0,84,6,0,81,9,1,53,9,1,51,12,0,49,14,0,47,19,1,73,19,1,73,21,0,72,22,0,72,27,1,72,34,1,76,34,1,76,49,1,84,49,1,84,54,1,75,54,1,75,64,1,50,64,1,50,69,1,67,69,1,67,89,1,55,89,1,55,99,1,59,99,1,59,109,1,73,109,1,73,129,1,56,129,1,56,149,1,55,149,1,55,209,1,56,209,1,56,219,1,47,219,1,47,239,1,55,239,1,55,244,1,56,244,1,56,259,1,62,259,1,62,269,1,53,269,1,53,294,1,61,294,1,61,314,1,59,314,1,59,334,1,43,334,1,43,349,1,14,349,1,14,369,1,94,369,1,94,389,1,61,389,1,61,394,1,68,394,1,68,409,1,79,409,1,79,414,1,77,414,1,77,419,1,30,419,1,30,439,1,55,439,1,55,444,1,57,444,1,57,449,1,82,449,1,82,469,1,70,469,1,70,474,1,167,474,1,167,489,1,81,489,1,81,509,1,16,509,1,16,529,1,179,529,1,179,534,1,77,534,1,77,549,1,76,549,1,76,564,1,58,564,1,58,569,1,119,569,1,119,579,1,73,579,1,73,599,1,77,599,1,77,614,1,49,614,1,49,634,1,54,634,1,54,644,1,51,644,1,51,654,1,59,654,1,59,659,1,50,659,1,50,673,1,50,676,0,50,678,0,52,684,1,57,684,1,61,691,0,67,696,0,82,700,1,286,700,1,294,699,0,301,696,0,311,684,1,306,684,1,307,681,0,308,678,0,308,673,1,308,659,1,317,659,1,317,654,1,309,654,1,309,644,1,312,644,1,312,634,1,307,634,1,307,614,1,335,614,1,335,599,1,331,599,1,331,579,1,377,579,1,377,569,1,316,569,1,316,564,1,334,564,1,334,549,1,335,549,1,335,534,1,437,534,1]]},"M":{"w":856,"c":[[973,239,1,754,239,1,754,229,1,931,229,1,931,209,1,853,209,1,853,204,1,775,204,1,775,189,1,724,189,1,724,174,1,702,174,1,702,159,1,597,159,1,597,139,1,754,139,1,754,119,1,674,119,1,674,109,1,744,109,1,744,99,1,786,99,1,786,84,1,801,84,1,801,69,1,815,69,1,815,59,1,816,59,1,816,39,1,837,39,1,837,34,1,826,34,1,826,29,1,801,29,1,801,24,1,743,24,1,740,14,1,709,14,1,707,11,0,705,8,0,700,4,1,737,4,1,734,2,0,731,1,0,723,0,1,542,0,1,538,0,0,534,1,0,528,4,1,490,4,1,488,6,0,485,8,0,481,14,1,511,14,1,510,16,0,509,19,0,508,24,1,566,24,1,566,29,1,591,29,1,591,34,1,602,34,1,602,39,1,581,39,1,581,59,1,580,59,1,580,69,1,566,69,1,566,84,1,551,84,1,551,99,1,509,99,1,509,109,1,439,109,1,439,119,1,519,119,1,519,139,1,165,139,1,165,119,1,308,119,1,308,109,1,287,109,1,287,84,1,291,84,1,291,69,1,272,69,1,272,59,1,265,59,1,265,39,1,268,39,1,268,34,1,342,34,1,342,29,1,280,29,1,280,24,1,316,24,1,316,22,0,315,19,0,313,14,1,258,14,1,256,11,0,254,8,0,248,4,1,242,4,1,239,2,0,236,1,0,227,0,1,46,0,1,42,0,0,38,1,0,32,4,1,39,4,1,38,5,0,36,6,0,34,8,1,32,10,0,31,11,0,29,14,1,85,14,1,84,16,0,83,19,0,82,24,1,45,24,1,45,29,1,107,29,1,107,34,1,33,34,1,33,39,1,30,39,1,30,59,1,37,59,1,37,69,1,56,69,1,56,84,1,52,84,1,52,109,1,73,109,1,73,119,1,-70,119,1,-70,139,1,146,139,1,146,159,1,-51,159,1,-51,174,1,-56,174,1,-56,189,1,26,189,1,26,204,1,55,204,1,55,209,1,-9,209,1,-9,229,1,131,229,1,131,239,1,229,239,1,226,244,1,48,244,1,48,249,1,81,249,1,81,254,1,56,254,1,56,274,1,57,274,1,57,284,1,80,284,1,80,299,1,75,299,1,75,319,1,48,319,1,48,324,1,-42,324,1,-42,334,1,36,334,1,36,339,1,33,339,1,33,349,1,77,349,1,77,359,1,101,359,1,101,374,1,-57,374,1,-57,394,1,69,394,1,69,404,1,-43,404,1,-43,419,1,73,419,1,73,429,1,59,429,1,59,439,1,21,439,1,21,444,1,40,444,1,40,459,1,155,459,1,155,474,1,138,474,1,138,484,1,43,484,1,43,489,1,38,489,1,38,504,1,85,504,1,85,524,1,-19,524,1,-19,534,1,17,534,1,17,539,1,27,539,1,27,549,1,4,549,1,4,564,1,94,564,1,94,579,1,48,579,1,48,599,1,124,599,1,124,604,1,100,604,1,100,624,1,189,624,1,189,639,1,-20,639,1,-20,654,1,202,654,1,202,669,1,104,669,1,104,679,1,29,679,1,30,681,0,30,684,0,32,688,1,34,689,0,35,691,0,38,694,1,43,694,1,46,697,0,50,698,0,60,700,1,218,700,1,225,700,0,231,698,0,241,694,1,236,694,1,239,692,0,242,691,0,246,687,1,248,685,0,250,683,0,252,679,1,328,679,1,332,673,1,334,669,1,433,669,1,442,654,1,220,654,1,229,639,1,437,639,1,446,624,1,358,624,1,370,604,1,394,604,1,397,599,1,321,599,1,333,579,1,378,579,1,387,564,1,298,564,1,307,549,1,330,549,1,336,539,1,326,539,1,329,534,1,293,534,1,299,524,1,403,524,1,415,504,1,368,504,1,377,489,1,382,489,1,385,484,1,459,484,1,462,489,1,435,489,1,444,504,1,477,504,1,489,524,1,471,524,1,477,534,1,396,534,1,399,539,1,500,539,1,506,549,1,498,549,1,507,564,1,567,564,1,576,579,1,579,579,1,591,599,1,545,599,1,548,604,1,653,604,1,665,624,1,659,624,1,668,639,1,514,639,1,523,654,1,671,654,1,680,669,1,571,669,1,573,673,1,574,675,0,575,676,0,577,679,1,579,679,1,581,681,0,582,683,0,586,687,1,588,689,0,590,691,0,595,694,1,593,694,1,598,697,0,603,698,0,616,700,1,774,700,1,779,700,0,783,698,0,791,694,1,794,694,1,795,692,0,797,691,0,800,688,1,801,686,0,802,684,0,803,679,1,801,679,1,801,669,1,911,669,1,911,654,1,763,654,1,763,639,1,917,639,1,917,624,1,923,624,1,923,604,1,818,604,1,818,599,1,864,599,1,864,579,1,861,579,1,861,564,1,801,564,1,801,549,1,809,549,1,809,539,1,708,539,1,708,534,1,789,534,1,789,524,1,807,524,1,807,504,1,775,504,1,775,489,1,801,489,1,801,484,1,848,484,1,848,474,1,745,474,1,745,459,1,819,459,1,819,444,1,801,444,1,801,439,1,805,439,1,805,429,1,819,429,1,819,419,1,703,419,1,703,404,1,815,404,1,815,394,1,689,394,1,689,374,1,847,374,1,847,359,1,823,359,1,823,349,1,779,349,1,779,339,1,782,339,1,782,334,1,704,334,1,704,324,1,794,324,1,794,319,1,821,319,1,821,299,1,798,299,1,798,284,1,781,284,1,781,274,1,801,274,1,801,254,1,810,254,1,810,249,1,853,249,1,853,244,1,973,244,1],[505,484,1,480,484,1,486,474,1,499,474,1],[387,444,1,390,439,1,429,439,1,432,433,1,436,439,1,432,439,1,435,444,1,452,444,1,461,459,1,398,459,1,407,444,1],[535,284,1,563,284,1,563,299,1,544,299,1],[291,254,1,316,254,1,316,249,1,283,249,1,283,244,1,351,244,1,348,249,1,332,249,1,328,254,1,319,254,1,307,274,1,309,274,1,303,284,1,292,284,1,292,274,1,291,274,1],[738,239,1,738,244,1,618,244,1,618,249,1,575,249,1,575,254,1,566,254,1,566,274,1,550,274,1,537,254,1,547,254,1,544,249,1,560,249,1,557,244,1,475,244,1,475,239,1,366,239,1,366,229,1,226,229,1,226,209,1,290,209,1,290,204,1,261,204,1,261,189,1,179,189,1,179,174,1,184,174,1,184,159,1,467,159,1,467,174,1,489,174,1,489,189,1,405,189,1,404,187,0,402,185,0,399,181,1,397,179,0,396,177,0,391,174,1,388,174,1,383,171,0,378,170,0,368,168,1,298,168,1,292,168,0,287,170,0,277,174,1,280,174,1,278,176,0,276,177,0,272,181,1,271,183,0,269,185,0,266,189,1,369,189,1,366,193,1,359,204,1,323,204,1,320,209,1,390,209,1,377,229,1,494,229,1,488,239,1],[696,209,1,696,229,1,565,229,1,553,209,1,484,209,1,481,204,1,517,204,1,510,193,1,507,189,1,540,189,1,540,204,1,618,204,1,618,209,1]]},"E":{"w":667,"c":[[687,174,1,766,174,1,766,159,1,614,159,1,614,139,1,712,139,1,712,119,1,626,119,1,626,99,1,637,99,1,637,84,1,630,84,1,630,74,1,609,74,1,609,64,1,608,64,1,608,54,1,629,54,1,629,34,1,658,34,1,658,27,1,658,26,0,658,25,0,657,24,1,479,24,1,479,23,0,478,22,0,478,19,1,547,19,1,545,14,0,543,10,0,536,4,1,517,4,1,514,2,0,511,1,0,503,0,1,-18,0,1,-22,0,0,-26,1,0,-33,4,1,-14,4,1,-17,7,0,-20,10,0,-25,19,1,-95,19,1,-95,20,0,-96,21,0,-96,24,1,83,24,1,83,34,1,54,34,1,54,54,1,33,54,1,33,64,1,34,64,1,34,74,1,55,74,1,55,84,1,62,84,1,62,99,1,51,99,1,51,119,1,137,119,1,137,139,1,39,139,1,39,159,1,191,159,1,191,174,1,112,174,1,112,184,1,135,184,1,135,194,1,145,194,1,145,204,1,34,204,1,34,214,1,8,214,1,8,229,1,101,229,1,101,234,1,27,234,1,27,244,1,49,244,1,49,254,1,65,254,1,65,269,1,63,269,1,63,289,1,53,289,1,53,309,1,38,309,1,38,319,1,50,319,1,50,339,1,39,339,1,39,349,1,55,349,1,55,364,1,59,364,1,59,379,1,77,379,1,77,384,1,60,384,1,60,404,1,45,404,1,45,419,1,49,419,1,49,434,1,51,434,1,51,454,1,66,454,1,66,474,1,44,474,1,44,494,1,47,494,1,47,514,1,75,514,1,75,529,1,60,529,1,60,544,1,52,544,1,52,549,1,94,549,1,94,564,1,168,564,1,168,574,1,138,574,1,138,584,1,41,584,1,41,589,1,52,589,1,52,604,1,53,604,1,53,619,1,56,619,1,56,639,1,55,639,1,55,664,1,53,664,1,53,673,1,53,675,0,53,676,0,54,679,1,44,679,1,47,688,0,52,695,0,70,700,1,583,700,1,593,699,0,601,695,0,609,679,1,619,679,1,619,678,0,620,676,0,620,673,1,620,664,1,622,664,1,622,639,1,623,639,1,623,619,1,620,619,1,620,604,1,619,604,1,619,589,1,608,589,1,608,584,1,705,584,1,705,574,1,735,574,1,735,564,1,661,564,1,661,549,1,619,549,1,619,544,1,627,544,1,627,529,1,642,529,1,641,524,0,639,520,0,635,514,1,607,514,1,603,510,0,598,507,0,587,505,1,287,505,1,287,494,1,284,494,1,284,474,1,306,474,1,306,454,1,291,454,1,291,442,1,569,442,1,574,442,0,579,440,0,588,434,1,586,434,1,588,431,0,590,428,0,593,419,1,590,419,1,590,404,1,605,404,1,605,384,1,622,384,1,622,379,1,604,379,1,604,364,1,600,364,1,600,349,1,584,349,1,584,339,1,595,339,1,595,319,1,583,319,1,583,309,1,598,309,1,598,289,1,608,289,1,608,285,1,608,280,0,607,276,0,603,269,1,605,269,1,601,264,0,596,261,0,583,258,1,305,258,1,305,254,1,289,254,1,289,244,1,267,244,1,267,234,1,341,234,1,341,229,1,248,229,1,248,214,1,274,214,1,274,204,1,385,204,1,385,195,1,693,195,1,695,195,0,698,195,0,701,194,1,690,194,1,695,192,0,699,190,0,705,184,1,682,184,1,684,181,0,685,178,0,687,174,1]]}};const UPM=1000,CAP=700;
+let mx=0,my=0,giro=-0.7,incl=-0.55,W,H;
+function medir(){const d=devicePixelRatio||1;W=c.clientWidth;H=c.clientHeight;c.width=W*d;c.height=H*d;g.setTransform(d,0,0,d,0,0)}
+addEventListener('resize',()=>{medir();if(quieto)dibujar(5000)});
+addEventListener('pointermove',e=>{mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5});
+function punto(x,y,z,L){
+  const a=x*Math.cos(giro)+z*Math.sin(giro), p=-x*Math.sin(giro)+z*Math.cos(giro);
+  const b=y*Math.cos(incl)-p*Math.sin(incl), f=y*Math.sin(incl)+p*Math.cos(incl);
+  const k=4/(4-f);
+  return [W/2+a*L*k, H*.46-b*L*k, f];
+}
+function linea(a,b,color,ancho){g.strokeStyle=color;g.lineWidth=ancho;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke()}
+function rotar([x,y,z]){
+  const a=x*Math.cos(giro)+z*Math.sin(giro), p=-x*Math.sin(giro)+z*Math.cos(giro);
+  return [a, y*Math.cos(incl)-p*Math.sin(incl), y*Math.sin(incl)+p*Math.cos(incl)];
+}
+function dibujar(t){
+  const L=Math.min(W,H)*.3, crece=quieto?1:1-Math.pow(1-Math.min(t/1600,1),3);
+  if(!quieto){
+    giro+=(-2.3+mx*1.8+Math.sin(t/2400)*.1-giro)*.06;
+    incl+=(-0.55+my*.4-incl)*.06;
+  }
+  g.clearRect(0,0,W,H);
+  const caras=[];
+  const cara=(pts,tono)=>caras.push({p:pts.map(rotar),tono});
+  // cubo central
+  const r=.06;
+  [0,1,2].forEach(e=>[-r,r].forEach(v=>cara([[-r,-r],[r,-r],[r,r],[-r,r]].map(([i,j])=>{const q=[i,j];q.splice(e,0,v);return q}),[220,8,90])));
+  // ejes: rojo, azul (arriba) y verde
+  [[[1,0,0],[0,1,0],[0,0,1],[12,100,54]],[[0,-1,0],[0,0,1],[1,0,0],[255,100,62]],[[0,0,-1],[1,0,0],[0,1,0],[88,100,50]]].forEach(([d,u,v,tono])=>{
+    const q=(l,i,j)=>[0,1,2].map(k=>d[k]*l*crece+u[k]*i+v[k]*j);
+    const esq=[[-1,-1],[1,-1],[1,1],[-1,1]], e=.0047, h=.0123;
+    esq.forEach(([i,j],n)=>{
+      const [m,o]=esq[(n+1)%4];
+      cara([q(0,i*e,j*e),q(0,m*e,o*e),q(1.241,m*e,o*e),q(1.241,i*e,j*e)],tono);
+      cara([q(1.241,i*h,j*h),q(1.241,m*h,o*h),q(1.35,0,0)],tono);
+    });
+    cara(esq.map(([i,j])=>q(1.241,i*h,j*h)),tono);
+  });
+  // ejes -X y -Y, con punta y del mismo largo que los positivos
+  [[[-1,0,0],[0,1,0],[0,0,1],[12,100,54]],[[0,0,1],[1,0,0],[0,1,0],[88,100,50]]].forEach(([d,u,v,tono])=>{
+    const q=(l,i,j)=>[0,1,2].map(k=>d[k]*l*crece+u[k]*i+v[k]*j);
+    const c4=[[-1,-1],[1,-1],[1,1],[-1,1]], e=.0047, h=.0123;
+    c4.forEach(([i,j],n)=>{const [m,o]=c4[(n+1)%4];
+      cara([q(0,i*e,j*e),q(0,m*e,o*e),q(1.241,m*e,o*e),q(1.241,i*e,j*e)],tono);
+      cara([q(1.241,i*h,j*h),q(1.241,m*h,o*h),q(1.35,0,0)],tono);});
+    cara(c4.map(([i,j])=>q(1.241,i*h,j*h)),tono);
+  });
+  const fondo=c=>c.p.reduce((n,p)=>n+p[2],0)/c.p.length;
+  caras.sort((a,b)=>fondo(a)-fondo(b)).forEach(({p,tono:[h,s,l]})=>{
+    const [A,B,C]=p, U=B.map((v,i)=>v-A[i]), V=C.map((v,i)=>v-A[i]);
+    const N=[U[1]*V[2]-U[2]*V[1],U[2]*V[0]-U[0]*V[2],U[0]*V[1]-U[1]*V[0]];
+    const luz=Math.abs(-.4*N[0]+.7*N[1]+.6*N[2])/Math.hypot(...N)||0;
+    g.fillStyle=g.strokeStyle=`hsl(${h} ${s}% ${s>50?l+8*luz:l*(.6+.55*luz)}%)`;g.lineWidth=s>50?.25:.8;
+    g.shadowColor=`hsl(${h} 100% 50%)`;g.shadowBlur=s>50?18:4;
+    g.beginPath();
+    p.forEach(([a,b,f])=>{const k=1;g.lineTo(W/2+a*L*k,H*.48-b*L*k)});
+    g.closePath();
+    if(s<50){g.strokeStyle='#fff';g.lineWidth=1.3;g.shadowColor='#fff';g.shadowBlur=6}else{g.globalAlpha=.45;g.fill()}
+    g.stroke();
+    if(s>=50){g.shadowBlur=0;g.strokeStyle='#ffffff';g.globalAlpha=.3;g.lineWidth=.5;g.stroke()}
+    g.globalAlpha=1;
+  });
+  // título emparentado a los ejes: "Dat" en X (rojo), "Time" en Y (verde)
+  const proy=v=>{const [x,y,f]=rotar(v),k=1;return [W/2+x*L*k,H*.48-y*L*k]};
+  [['DA',[1,0,0]],['IME',[0,0,-1]]].forEach(([txt,d])=>{
+    const o=proy([0,0,0]), p=proy(d.map(v=>v*.72*crece)), fin=proy(d.map(v=>v*1.35)), largo=Math.hypot(fin[0]-o[0],fin[1]-o[1]);
+    // base paralela al eje (X o Y), verticales paralelas a Z
+    const signo=p[0]<o[0]?-1:1, m=Math.hypot(p[0]-o[0],p[1]-o[1])||1;
+    const z=proy([0,-1,0]), n=Math.hypot(z[0]-o[0],z[1]-o[1])||1;
+    // letras en wireframe con extrusión, sobre el plano formado por el eje y Z
+    const ax=[signo*(p[0]-o[0])/m, signo*(p[1]-o[1])/m], zv=[(z[0]-o[0])/n,(z[1]-o[1])/n];
+    const nn=proy(txt==='DA'?[0,0,-1]:[1,0,0]), e=[(nn[0]-o[0])*.055,(nn[1]-o[1])*.055];
+    const ancho=[...txt].reduce((t,c)=>t+GLIFOS[c].w,0), esc=largo/ancho;
+    let cur=-ancho/2;
+    const pt=(x,y,d)=>{const u=(cur+x)*esc, v=10+(CAP-y)*esc;
+      return [p[0]+u*ax[0]+v*zv[0]+d*e[0], p[1]+u*ax[1]+v*zv[1]+d*e[1]]};
+    g.save();g.globalAlpha=crece;g.lineJoin='round';
+    g.shadowColor='#fff';g.shadowBlur=6;g.strokeStyle='#fff';
+    [...txt].forEach(ch=>{
+      GLIFOS[ch].c.forEach(c=>{
+        const P0=[],P1=[],on=[];
+        for(let i=0;i<c.length;i+=3){P0.push(pt(c[i],c[i+1],0));P1.push(pt(c[i],c[i+1],1));on.push(c[i+2])}
+        const trazo=(P,alfa,ancho)=>{g.globalAlpha=crece*alfa;g.lineWidth=ancho;g.beginPath();
+          P.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.stroke()};
+        trazo(P1,.4,.9);                       // contorno trasero
+        g.globalAlpha=crece*.22;g.lineWidth=.7;g.beginPath();  // aristas de la extrusión
+        P0.forEach((q,i)=>{if(on[i]){g.moveTo(q[0],q[1]);g.lineTo(P1[i][0],P1[i][1])}});g.stroke();
+        g.save();g.globalAlpha=crece*.05;g.fillStyle='#fff';g.beginPath();   // vidrio tenue
+        P0.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill();g.restore();
+        trazo(P0,1,1.4);                       // contorno frontal
+      });
+      cur+=GLIFOS[ch].w;
+    });
+    g.restore();
+  });
+  // signo en cada extremo
+  [[[1,0,0],'+','#ff5a14'],[[-1,0,0],'-','#ff5a14'],[[0,0,-1],'+','#88ff00'],[[0,0,1],'-','#88ff00'],[[0,-1,0],'+','#8a3dff']].forEach(([d,signo,col])=>{
+    const [x,y]=proy(d.map(v=>v*1.53*crece));
+    g.globalAlpha=crece;g.strokeStyle=col;g.lineWidth=1.5;
+    g.beginPath();g.arc(x,y,10,0,7);g.moveTo(x-5,y);g.lineTo(x+5,y);
+    if(signo==='+'){g.moveTo(x,y-5);g.lineTo(x,y+5)}
+    g.stroke();g.globalAlpha=1;
+  });
+  if(!quieto) requestAnimationFrame(dibujar);
+}
+medir();
+quieto?document.fonts.load("40px 'Rubik Glitch'").finally(()=>dibujar(5000)):requestAnimationFrame(dibujar);
+</script>
+<script>
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches)addEventListener('pointermove',e=>{
+  const h=document.getElementById('inicio').style;
+  h.setProperty('--mx',e.clientX/innerWidth-.5);h.setProperty('--my',e.clientY/innerHeight-.5);
+});
+</script>
+</body>
+</html>
