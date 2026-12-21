@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cruz de cajas con ejes</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; touch-action: none; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+</style>
+<script type="importmap">
+  { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+<script type="module">
+import * as THREE from 'three';
+
+// ---------------------------------------------------------------
+// Valores tomados del proyecto de TouchDesigner (dattime_web.1.toe)
+// ---------------------------------------------------------------
+const P = {
+  camZ: 20,                                      // cam1: tz
+  hfov: 45,                                      // cam1: FOV horizontal (por defecto en TD)
+  frameAspect: 1280 / 720,                       // render1: resolución
+  rotY: { from: [-0.9, 0.9], to: [-180, 180] },  // math1 (mouse tx -> ry)
+  rotX: { from: [-0.5, 0.5], to: [-180, 180] },  // math2 (mouse ty -> rx)
+  lfoFreq: 0.01,                                 // lfo1: frecuencia (Hz)
+  scaleRange: [1, 5],                            // math3 + math4: escala de 1 a 5
+  opacity: 0.9,                                  // feedback: Opacity
+  baseFps: 60,
+  boxColor: 0xffffff,                            // constant1
+  axisColors: {                                  // constant4 / constant3 / constant2
+    x: [0.406, 0, 1],
+    y: [0.759, 1, 0],
+    z: [1, 0.45, 0]
+  }
+};
+
+THREE.ColorManagement.enabled = false;  // TD no aplica corrección sRGB
+
+const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: false });
+renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setClearColor(0x000000, 0);
+renderer.autoClear = false;
+document.body.appendChild(renderer.domElement);
+
+const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 1000);
+camera.position.set(0, 0, P.camZ);
+
+// ---------- Cajas (box1/2/3 -> merge1 -> transform1 -> geo1) ----------
+// Se ven en alambre: aristas de cada subdivisión, sin diagonales.
+function boxEdges(sx, sy, sz, dx, dy, dz) {
+  const g = new THREE.BoxGeometry(sx, sy, sz, dx, dy, dz);
+  const pos = g.attributes.position, idx = g.index.array;
+  const out = [], seen = new Set();
+  const key = i => [pos.getX(i), pos.getY(i), pos.getZ(i)].map(v => v.toFixed(4)).join(',');
+  const push = (i, j) => {
+    const a = key(i), b = key(j), k = a < b ? a + '|' + b : b + '|' + a;
+    if (seen.has(k)) return;
+    seen.add(k);
+    out.push(pos.getX(i), pos.getY(i), pos.getZ(i), pos.getX(j), pos.getY(j), pos.getZ(j));
+  };
+  // BoxGeometry arma cada cuadro como (a,b,d) y (b,c,d)
+  for (let q = 0; q < idx.length; q += 6) {
+    const a = idx[q], b = idx[q + 1], d = idx[q + 2], c = idx[q + 4];
+    push(a, b); push(b, c); push(c, d); push(d, a);
+  }
+  g.dispose();
+  return out;
+}
+
+const boxVerts = [
+  ...boxEdges(7, 1, 1, 7, 1, 1),   // box1
+  ...boxEdges(1, 7, 1, 1, 7, 1),   // box2
+  ...boxEdges(1, 1, 7, 1, 1, 7)    // box3
+];
+const boxGeo = new THREE.BufferGeometry();
+boxGeo.setAttribute('position', new THREE.Float32BufferAttribute(boxVerts, 3));
+const boxes = new THREE.LineSegments(boxGeo, new THREE.LineBasicMaterial({ color: P.boxColor }));
+boxes.rotation.order = 'ZYX';     // equivale al orden de rotación "xyz" de TD
+const boxScene = new THREE.Scene();
+boxScene.add(boxes);
+
+// ---------- Ejes (line1/2/3 -> material -> transform2/3/4 -> eje*) ----------
+const axes = new THREE.Group();
+axes.rotation.order = 'ZYX';
+function axisLine(a, b, rgb) {
+  const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...a), new THREE.Vector3(...b)]);
+  return new THREE.Line(g, new THREE.LineBasicMaterial({ color: new THREE.Color(...rgb) }));
+}
+axes.add(axisLine([-5, 0, 0], [5, 0, 0], P.axisColors.x));
+axes.add(axisLine([0, -5, 0], [0, 5, 0], P.axisColors.y));
+axes.add(axisLine([0, 0, -5], [0, 0, 5], P.axisColors.z));
+const axisScene = new THREE.Scene();
+axisScene.add(axes);
+
+// ---------- Render targets ----------
+let boxRT, axisRT, trailA, trailB;
+function makeTargets(w, h) {
+  [boxRT, axisRT, trailA, trailB].forEach(t => t && t.dispose());
+  boxRT  = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 });
+  axisRT = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 });
+  trailA = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false });
+  trailB = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false });
+}
+
+const quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+const quadGeo = new THREE.PlaneGeometry(2, 2);
+const vert = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
+function overPass(fade) {
+  // A encima de B (B opcionalmente atenuado) — como un Over TOP
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { tA: { value: null }, tB: { value: null }, fade: { value: 1 } },
+    vertexShader: vert,
+    fragmentShader: `
+      uniform sampler2D tA, tB; uniform float fade; varying vec2 vUv;
+      void main(){
+        vec4 a = texture2D(tA, vUv);
+        vec4 b = clamp(texture2D(tB, vUv), 0.0, 1.0) * fade;
+        gl_FragColor = clamp(a + b * (1.0 - a.a), 0.0, 1.0);
+      }`,
+    depthTest: false, depthWrite: false
+  });
+  const scene = new THREE.Scene();
+  scene.add(new THREE.Mesh(quadGeo, mat));
+  return { mat, scene };
+}
+const feedbackPass = overPass();  // feedback: ejes encima de (estela anterior * 0.9)
+const finalPass = overPass();     // over1: cajas encima de la estela
+
+// ---------- Mouse (mousein1 -> math1/math2 -> null2) ----------
+const remap = (v, m) => m.to[0] + (v - m.from[0]) * (m.to[1] - m.to[0]) / (m.from[1] - m.from[0]);
+const mouseTD = { x: 0, y: 0 };
+function onPointer(e) {
+  const w = window.innerWidth, h = window.innerHeight;
+  mouseTD.x = (e.clientX / w) * 2 - 1;
+  mouseTD.y = -((e.clientY / h) * 2 - 1) * (h / w);  // Mouse In CHOP escala Y por la proporción
+}
+window.addEventListener('pointermove', onPointer);
+window.addEventListener('pointerdown', onPointer);
+
+// ---------- Tamaño: siempre se ve completo el cuadro 16:9 de render1 ----------
+function resize() {
+  const w = window.innerWidth, h = window.innerHeight, aspect = w / h;
+  renderer.setSize(w, h);
+  const t = Math.tan(THREE.MathUtils.degToRad(P.hfov / 2));
+  const halfV = aspect >= P.frameAspect ? t / P.frameAspect : t / aspect;
+  camera.aspect = aspect;
+  camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(halfV));
+  camera.updateProjectionMatrix();
+  const pr = renderer.getPixelRatio();
+  makeTargets(Math.round(w * pr), Math.round(h * pr));
+}
+window.addEventListener('resize', resize);
+resize();
+
+// ---------- Loop ----------
+const deg = THREE.MathUtils.degToRad;
+const start = performance.now();
+let last = start;
+function frame(now) {
+  const dt = Math.min((now - last) / 1000, 0.1);
+  last = now;
+  const t = (now - start) / 1000;
+
+  // Rotación compartida por cajas y ejes (null2)
+  const rx = deg(remap(mouseTD.y, P.rotX));
+  const ry = deg(remap(mouseTD.x, P.rotY));
+  boxes.rotation.set(rx, ry, 0);
+  axes.rotation.set(rx, ry, 0);
+
+  // Escala de las cajas: lfo1 (seno) -> de 1 a 5 (null3)
+  // arranca en el mínimo (escala 1); en TD la fase depende de cuánto lleva abierto el programa
+  const lfo = Math.sin(2 * Math.PI * P.lfoFreq * t - Math.PI / 2);
+  const s = P.scaleRange[0] + (lfo * 0.5 + 0.5) * (P.scaleRange[1] - P.scaleRange[0]);
+  boxes.scale.setScalar(s);
+
+  // render1: cajas
+  renderer.setRenderTarget(boxRT); renderer.clear(); renderer.render(boxScene, camera);
+  // renderpass1: ejes
+  renderer.setRenderTarget(axisRT); renderer.clear(); renderer.render(axisScene, camera);
+
+  // feedback sobre los ejes (independiente de los Hz de la pantalla)
+  feedbackPass.mat.uniforms.tA.value = axisRT.texture;
+  feedbackPass.mat.uniforms.tB.value = trailA.texture;
+  feedbackPass.mat.uniforms.fade.value = Math.pow(P.opacity, dt * P.baseFps);
+  renderer.setRenderTarget(trailB); renderer.clear(); renderer.render(feedbackPass.scene, quadCam);
+
+  // over1 -> rgbkey1 -> null1 (pantalla)
+  finalPass.mat.uniforms.tA.value = boxRT.texture;
+  finalPass.mat.uniforms.tB.value = trailB.texture;
+  finalPass.mat.uniforms.fade.value = 1;
+  renderer.setRenderTarget(null); renderer.clear(); renderer.render(finalPass.scene, quadCam);
+
+  [trailA, trailB] = [trailB, trailA];
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
