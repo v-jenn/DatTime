@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manos interactivas</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font-family: system-ui, sans-serif; color: #fff; }
+  canvas#vista { display: block; width: 100vw; height: 100vh; }
+  #inicio { position: fixed; left: 0; right: 0; bottom: 10vh; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  #inicio p { margin: 0; opacity: .7; font-size: 14px; text-align: center; max-width: 320px; line-height: 1.4; }
+  button { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.6); border-radius: 999px;
+           padding: 10px 22px; font: inherit; font-size: 15px; cursor: pointer; }
+  button:hover { background: rgba(255,255,255,.12); }
+  #controles { position: fixed; left: 16px; bottom: 16px; display: none; gap: 8px; align-items: center; }
+  #controles button { padding: 7px 16px; font-size: 13px; }
+  #estado { position: fixed; left: 16px; top: 14px; font-size: 13px; opacity: .6; transition: opacity .6s; }
+  #camara { position: fixed; right: 16px; bottom: 16px; width: 180px; border-radius: 8px; opacity: .55;
+            transform: scaleX(-1); display: none; }
+  body.oculto #controles, body.oculto #estado, body.oculto #camara { visibility: hidden; }
+</style>
+<script type="importmap">
+  { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  } }
+</script>
+</head>
+<body>
+<canvas id="vista"></canvas>
+<video id="camara" playsinline muted></video>
+<div id="estado">Cargando…</div>
+<div id="inicio">
+  <button id="btnIniciar">Activar cámara</button>
+  <p>La cámara se procesa solo en tu navegador; no se envía a ningún lado.</p>
+</div>
+<div id="controles">
+  <button id="btnCalibrar">Calibrar (manos abiertas)</button>
+  <button id="btnCamara">Ver cámara</button>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone as clonarEsqueleto } from 'three/addons/utils/SkeletonUtils.js';
+
+// ---------------------------------------------------------------
+// Valores tomados del proyecto de TouchDesigner (web_page.6.toe)
+// ---------------------------------------------------------------
+const P = {
+  modelo: 'mano.glb',
+  escalaModelo: 10,                 // GLB (metros) -> unidades de TD (FBX scale 0.1 * grpMAO 10)
+  cam: [0, 14, 60],                 // cam1
+  hfov: 45,                         // cam1: FOV horizontal
+  frameAspect: 1280 / 720,          // render1
+  gananciaNudillos: 1.2,            // Ganancia nudillos
+  ganancia: 1.0,                    // Ganancia falanges
+  maximo: 110,
+  suavizado: 0.12,                  // Filter CHOP width (s)
+  rotacion: true,
+  intensidadRot: 1.0,
+  suavizadoRot: 0.7,                // por frame a 60 fps
+  pulgarRY: 0.676, pulgarRZ: 0.737,
+  reposo: { 1: 5, 2: 8, 3: 8, p1: 15, p2: 10 },
+  // Nuevo: desplazamiento
+  desplazamiento: true,
+  tamano: 0.65,                     // tamaño de las manos (1 = como en TD); más chico para que quepan dos
+  tamanoCelular: 0.5,
+  rangoX: 0.85,                     // 1 = la palma puede llegar al borde del cuadro
+  rangoY: 0.85,
+  suavizadoPos: 0.08,               // segundos
+  tiempoOcultar: 0.5,               // s sin ver una mano antes de esconder su modelo
+};
+
+// Celular: una mano y cámara más liviana
+const esCelular = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+  (navigator.maxTouchPoints > 1 && matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 820);
+const NUM_MANOS = esCelular ? 1 : 2;
+
+const DEDOS = { Ind: [5, 6, 7, 8], Meio: [9, 10, 11, 12], Anelar: [13, 14, 15, 16], Mind: [17, 18, 19, 20] };
+const PULGAR = [1, 2, 3, 4];
+const CANALES = [...Object.keys(DEDOS).flatMap(d => [1, 2, 3].map(i => d + i)), 'Dedao1', 'Dedao2'];
+
+// ---------- Vectores ----------
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const norm = a => { const l = Math.hypot(...a); return l > 1e-9 ? mul(a, 1 / l) : [0, 0, 0]; };
+const DEG = 180 / Math.PI;
+const angulo = (a, b, c) => Math.acos(Math.max(-1, Math.min(1, dot(norm(sub(b, a)), norm(sub(c, b)))))) * DEG;
+
+function marcoPalma(p) {
+  const f = norm(sub(p[9], p[0]));
+  let a = sub(p[5], p[17]);
+  a = norm(sub(a, mul(f, dot(a, f))));
+  return { a, f, n: cross(a, f) };
+}
+
+function calcularAngulos(p, lado) {
+  const { n } = marcoPalma(p);
+  const haciaPalma = mul(n, lado);
+  const out = {};
+  for (const [nombre, [b, c, d, e]] of Object.entries(DEDOS)) {
+    let m = sub(p[b], p[0]);
+    m = norm(sub(m, mul(n, dot(m, n))));
+    const fal = norm(sub(p[c], p[b]));
+    out[nombre + '1'] = Math.atan2(dot(fal, haciaPalma), dot(fal, m)) * DEG;   // nudillo
+    out[nombre + '2'] = angulo(p[b], p[c], p[d]);
+    out[nombre + '3'] = angulo(p[c], p[d], p[e]);
+  }
+  const [b, c, d, e] = PULGAR;
+  out.Dedao1 = angulo(p[b], p[c], p[d]);
+  out.Dedao2 = angulo(p[c], p[d], p[e]);
+  return out;
+}
+
+function evidenciaLado(p) {
+  const { n } = marcoPalma(p);
+  return Object.values(DEDOS).reduce((s, [b, , , e]) => s + dot(norm(sub(p[e], p[b])), n), 0);
+}
+
+const reposoPorDefecto = c => c.startsWith('Dedao') ? P.reposo['p' + c.at(-1)] : P.reposo[+c.at(-1)];
+
+// MediaPipe (x derecha, y abajo, z hacia adentro) -> TD (x derecha, y arriba, z hacia la cámara).
+// La x se invierte para que funcione como espejo.
+const aTD = q => [-q.x, -q.y, -q.z];
+
+// ---------- Escena ----------
+THREE.ColorManagement.enabled = false;
+const canvas = document.getElementById('vista');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, esCelular ? 1.5 : 2));
+renderer.setClearColor(0x000000, 1);
+
+const escena = new THREE.Scene();
+const camara = new THREE.PerspectiveCamera(30, 1, 0.1, 2000);
+camara.position.set(...P.cam);
+
+// Zona por la que se desplazan las manos (plano z = 0). En computador: el cuadro 16:9 de render1.
+// En celular: toda la pantalla visible. Se actualiza en resize().
+let MEDIO_ANCHO = P.cam[2] * Math.tan(THREE.MathUtils.degToRad(P.hfov / 2));
+let MEDIO_ALTO = MEDIO_ANCHO / P.frameAspect;
+const TAMANO = esCelular ? P.tamanoCelular : P.tamano;
+
+// ---------- Una mano (modelo + estado) ----------
+// 'der' = el modelo del FBX (mano derecha). 'izq' = el mismo modelo reflejado.
+// En espejo, tu mano izquierda se ve como la derecha del modelo y viceversa.
+class Mano {
+  constructor(id, espejo) {
+    this.id = id;
+    this.espejo = espejo;
+    this.pos = new THREE.Group();          // desplazamiento
+    this.reflejo = new THREE.Group();      // reflejo para la mano izquierda
+    this.rot = new THREE.Group();          // MAOTESTE (rotación)
+    this.reflejo.scale.x = espejo ? -1 : 1;
+    this.pos.add(this.reflejo);
+    this.reflejo.add(this.rot);
+    escena.add(this.pos);
+    this.huesos = {};
+    this.reposoHuesos = {};
+    this.offsetPalma = new THREE.Vector3(0, 9, 0);
+    this.reiniciar();
+    this.pos.visible = false;
+  }
+  reiniciar() {
+    this.lado = null; this.reposo = null; this.marcoCal = null;
+    this.objetivo = Object.fromEntries(CANALES.map(c => [c, 0]));
+    this.actual = Object.fromEntries(CANALES.map(c => [c, 0]));
+    this.rotObjetivo = new THREE.Quaternion(); this.rotActual = new THREE.Quaternion();
+    this.posObjetivo = null; this.posActual = null; this.pantalla = null;
+    this.ultimaVez = -1e9;
+  }
+  ponerModelo(raiz) {
+    raiz.scale.setScalar(P.escalaModelo * TAMANO);
+    raiz.traverse(o => {
+      if (o.isMesh) {
+        o.material = new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true });
+        o.frustumCulled = false;
+      }
+      if (o.name && o.name.startsWith('DIR_Jnt_')) {
+        this.huesos[o.name] = o;
+        o.rotation.copy(new THREE.Euler().setFromQuaternion(o.quaternion, 'ZYX'));  // orden xyz de TD
+        this.reposoHuesos[o.name] = o.rotation.clone();
+      }
+    });
+    this.rot.add(raiz);
+    // Centro de la palma del modelo (entre la muñeca y el nudillo del medio)
+    raiz.updateMatrixWorld(true);
+    const a = new THREE.Vector3(), b = new THREE.Vector3();
+    if (this.huesos.DIR_Jnt_Carpal && this.huesos.DIR_Jnt_Flng01_Meio) {
+      this.huesos.DIR_Jnt_Carpal.getWorldPosition(a);
+      this.huesos.DIR_Jnt_Flng01_Meio.getWorldPosition(b);
+      this.offsetPalma.copy(a).add(b).multiplyScalar(0.5);
+      this.offsetPalma.x = 0; this.offsetPalma.z = 0;
+    }
+  }
+
+  // mundo: 21 puntos en metros (worldLandmarks). imagen: 21 puntos normalizados (landmarks).
+  procesar(mundo, imagen, etiqueta, calibrar, ahora) {
+    const p = mundo.map(aTD);
+    if (this.lado === null) this.lado = this.id === 'izq' ? -1 : 1;
+    const ev = evidenciaLado(p);
+    if (Math.abs(ev) > 1.2) this.lado = ev > 0 ? 1 : -1;
+
+    const crudos = calcularAngulos(p, this.lado);
+    const { a, f, n } = marcoPalma(p);
+    const B = new THREE.Matrix4().makeBasis(new THREE.Vector3(...a), new THREE.Vector3(...f), new THREE.Vector3(...n));
+
+    if (calibrar) { this.reposo = { ...crudos }; this.marcoCal = B.clone(); }
+    if (!this.marcoCal) this.marcoCal = B.clone();
+
+    for (const [c, v] of Object.entries(crudos)) {
+      const base = this.reposo ? this.reposo[c] : reposoPorDefecto(c);
+      const g = (c.endsWith('1') && !c.startsWith('Dedao')) ? P.gananciaNudillos : P.ganancia;
+      this.objetivo[c] = Math.max(0, Math.min(P.maximo, (v - base) * g));
+    }
+
+    // Rotación de la palma desde la pose calibrada
+    const D = B.clone().multiply(this.marcoCal.clone().transpose());
+    const q = new THREE.Quaternion().setFromRotationMatrix(D);
+    if (this.espejo) { q.y = -q.y; q.z = -q.z; }   // se compensa el reflejo del modelo
+    this.rotObjetivo.identity().slerp(q, P.rotacion ? P.intensidadRot : 0);
+
+    // Desplazamiento: centro de la palma en la imagen (en espejo)
+    const idx = [0, 5, 9, 13, 17];
+    let x = 0, y = 0;
+    for (const i of idx) { x += imagen[i].x; y += imagen[i].y; }
+    x = 1 - x / idx.length; y /= idx.length;
+    this.pantalla = { x, y };
+    const objetivo = P.desplazamiento
+      ? new THREE.Vector3((x - 0.5) * 2 * MEDIO_ANCHO * P.rangoX, P.cam[1] + (0.5 - y) * 2 * MEDIO_ALTO * P.rangoY, 0)
+      : new THREE.Vector3(this.id === 'izq' ? 12 : (NUM_MANOS > 1 ? -12 : 0), P.cam[1], 0);
+    this.posObjetivo = objetivo.sub(this.offsetPalma);
+    if (!this.posActual) this.posActual = this.posObjetivo.clone();
+    this.ultimaVez = ahora;
+  }
+
+  actualizar(dt, ahora) {
+    const k = 1 - Math.exp(-dt / (P.suavizado / 2));
+    for (const c of CANALES) this.actual[c] += (this.objetivo[c] - this.actual[c]) * k;
+    this.rotActual.slerp(this.rotObjetivo, 1 - Math.pow(P.suavizadoRot, dt * 60));
+    this.rot.quaternion.copy(this.rotActual);
+    if (this.posActual) {
+      this.posActual.lerp(this.posObjetivo, 1 - Math.exp(-dt / P.suavizadoPos));
+      this.pos.position.copy(this.posActual);
+    }
+    this.aplicarHuesos();
+  }
+
+  aplicarHuesos() {
+    const rad = THREE.MathUtils.degToRad;
+    const r = (n, rx, ry, rz) => { const h = this.huesos[n]; if (h) h.rotation.set(rx, ry, rz, 'ZYX'); };
+    for (const d of Object.keys(DEDOS)) {
+      for (const i of [1, 2, 3]) {
+        const n = `DIR_Jnt_Flng0${i}_${d}`, o = this.reposoHuesos[n];
+        if (o) r(n, o.x, o.y, rad(-this.actual[d + i]));
+      }
+      const n4 = `DIR_Jnt_Flng04_${d}`, o4 = this.reposoHuesos[n4];
+      if (o4) r(n4, o4.x, o4.y, 0);
+    }
+    for (const i of [1, 2]) {
+      const n = `DIR_Jnt_Flng0${i}_Dedao`, o = this.reposoHuesos[n], v = this.actual['Dedao' + i];
+      if (o) r(n, o.x, rad(v * P.pulgarRY), rad(-v * P.pulgarRZ));
+    }
+    const o3 = this.reposoHuesos.DIR_Jnt_Flng03_Dedao;
+    if (o3) r('DIR_Jnt_Flng03_Dedao', o3.x, 0, 0);
+  }
+}
+
+const manos = { der: new Mano('der', false), izq: new Mano('izq', true) };
+let modeloListo = false;
+
+new GLTFLoader().load(P.modelo, gltf => {
+  manos.der.ponerModelo(gltf.scene);
+  manos.izq.ponerModelo(clonarEsqueleto(gltf.scene));
+  // Antes de ver manos, se muestra la derecha en el centro
+  manos.der.pos.position.set(0, P.cam[1] - manos.der.offsetPalma.y, 0);
+  manos.der.aplicarHuesos();
+  manos.der.pos.visible = true;
+  modeloListo = true;
+  avisar(camaraActiva ? 'Muestra tus manos a la cámara' : 'Listo');
+}, undefined, () => avisar('No se pudo cargar ' + P.modelo));
+
+// ---------- Asignar cada mano detectada a un modelo ----------
+// En espejo: tu mano derecha (MediaPipe la llama "Left" en la imagen sin voltear) -> modelo reflejado.
+function asignar(detecciones) {
+  const centro = d => {
+    let x = 0, y = 0;
+    for (const i of [0, 5, 9, 13, 17]) { x += d.imagen[i].x; y += d.imagen[i].y; }
+    return { x: 1 - x / 5, y: y / 5 };
+  };
+  detecciones.forEach(d => { d.centro = centro(d); });
+  const out = {};
+  if (detecciones.length >= 2) {
+    // Dos manos: la de la izquierda de la pantalla mueve el modelo derecho y viceversa
+    const [m1, m2] = [...detecciones].sort((a, b) => a.centro.x - b.centro.x);
+    out.der = m1; out.izq = m2;
+  } else if (detecciones.length === 1) {
+    const d = detecciones[0];
+    // Si sigue cerca de donde estaba una mano visible, se mantiene en ese modelo
+    let elegido = null, mejor = 0.2;
+    for (const id of ['der', 'izq']) {
+      const m = manos[id];
+      if (m.pos.visible && m.pantalla) {
+        const dist = Math.hypot(m.pantalla.x - d.centro.x, m.pantalla.y - d.centro.y);
+        if (dist < mejor) { mejor = dist; elegido = id; }
+      }
+    }
+    if (!elegido) elegido = d.etiqueta === 'left' ? 'izq' : 'der';
+    out[elegido] = d;
+  }
+  return out;
+}
+
+let pedirCalibracion = false;
+function procesarDetecciones(detecciones, ahora = performance.now()) {
+  const asignadas = asignar(detecciones);
+  const calibrar = pedirCalibracion && detecciones.length > 0;
+  for (const [id, d] of Object.entries(asignadas)) {
+    manos[id].procesar(d.mundo, d.imagen, d.etiqueta, calibrar, ahora);
+    manos[id].pos.visible = modeloListo;
+  }
+  if (calibrar) { pedirCalibracion = false; avisar(Object.keys(asignadas).length > 1 ? 'Manos calibradas' : 'Mano calibrada'); }
+}
+
+// ---------- Tamaño: siempre se ve completo el cuadro 16:9 del render ----------
+function resize() {
+  const w = window.innerWidth, h = window.innerHeight, aspect = w / h;
+  renderer.setSize(w, h, false);
+  const t = Math.tan(THREE.MathUtils.degToRad(P.hfov / 2));
+  // Computador: se ve completo el cuadro 16:9. Celular vertical: el cuadro llena la altura.
+  const halfV = (aspect >= P.frameAspect || esCelular) ? t / P.frameAspect : t / aspect;
+  if (esCelular) {
+    MEDIO_ALTO = P.cam[2] * halfV;
+    MEDIO_ANCHO = MEDIO_ALTO * aspect;
+  }
+  camara.aspect = aspect;
+  camara.fov = THREE.MathUtils.radToDeg(2 * Math.atan(halfV));
+  camara.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+resize();
+
+// ---------- Cámara y MediaPipe ----------
+const video = document.getElementById('camara');
+let detector = null, camaraActiva = false, ultimoTiempoVideo = -1;
+
+async function iniciar() {
+  document.getElementById('btnIniciar').disabled = true;
+  avisar('Cargando detector de manos…');
+  try {
+    const { FilesetResolver, HandLandmarker } =
+      await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
+    const fileset = await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+    const opciones = delegate => ({
+      baseOptions: {
+        modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',
+        delegate
+      },
+      runningMode: 'VIDEO', numHands: NUM_MANOS
+    });
+    try { detector = await HandLandmarker.createFromOptions(fileset, opciones('GPU')); }
+    catch { detector = await HandLandmarker.createFromOptions(fileset, opciones('CPU')); }
+
+    avisar('Pidiendo permiso para la cámara…');
+    const tam = esCelular ? { width: { ideal: 640 }, height: { ideal: 480 } } : { width: { ideal: 1280 }, height: { ideal: 720 } };
+    video.srcObject = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', ...tam }, audio: false });
+    await video.play();
+    camaraActiva = true;
+    document.getElementById('inicio').style.display = 'none';
+    document.getElementById('controles').style.display = 'flex';
+    avisar(NUM_MANOS > 1 ? 'Pon las manos abiertas frente a la cámara y pulsa Calibrar' : 'Pon la mano abierta frente a la cámara y pulsa Calibrar');
+  } catch (e) {
+    console.error(e);
+    document.getElementById('btnIniciar').disabled = false;
+    avisar(e && e.name === 'NotAllowedError' ? 'Necesito permiso para usar la cámara' : 'No se pudo iniciar la cámara');
+  }
+}
+
+function detectar(ahora) {
+  if (!detector || !camaraActiva || video.readyState < 2) return;
+  if (video.currentTime === ultimoTiempoVideo) return;
+  ultimoTiempoVideo = video.currentTime;
+  const r = detector.detectForVideo(video, ahora);
+  const detecciones = (r.worldLandmarks || []).map((mundo, i) => ({
+    mundo, imagen: r.landmarks[i],
+    etiqueta: (r.handedness?.[i]?.[0]?.categoryName || '').toLowerCase()
+  }));
+  procesarDetecciones(detecciones, ahora);
+}
+
+// ---------- Interfaz ----------
+let timerAviso;
+function avisar(texto) {
+  const el = document.getElementById('estado');
+  el.textContent = texto;
+  el.style.opacity = .6;
+  clearTimeout(timerAviso);
+  timerAviso = setTimeout(() => { el.style.opacity = 0; }, 4000);
+}
+if (esCelular) document.getElementById('btnCalibrar').textContent = 'Calibrar (mano abierta)';
+document.getElementById('btnIniciar').onclick = iniciar;
+document.getElementById('btnCalibrar').onclick = () => { pedirCalibracion = true; };
+document.getElementById('btnCamara').onclick = () => {
+  video.style.display = video.style.display === 'block' ? 'none' : 'block';
+};
+window.addEventListener('keydown', e => {
+  if (e.key === 'c' || e.key === 'C') pedirCalibracion = true;
+  if (e.key === 'h' || e.key === 'H') document.body.classList.toggle('oculto');
+});
+
+// Para pruebas desde la consola: alimentar manos sin cámara
+window.__procesarDetecciones = procesarDetecciones;
+window.__calibrar = () => { pedirCalibracion = true; };
+window.__manos = manos;
+
+// ---------- Loop ----------
+let ultimo = performance.now();
+function frame(ahora) {
+  const dt = Math.min((ahora - ultimo) / 1000, 0.1);
+  ultimo = ahora;
+  detectar(ahora);
+  for (const m of Object.values(manos)) {
+    if (m.posActual && ahora - m.ultimaVez > P.tiempoOcultar * 1000) m.pos.visible = false;
+    if (m.pos.visible) m.actualizar(dt, ahora);
+  }
+  renderer.render(escena, camara);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
